@@ -14,6 +14,13 @@
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/sensor.h>
 #include <string.h>
+#include <zephyr/sys/slist.h>
+
+/* Maximum number of registered handlers supported per device. Keep small
+ * to avoid dynamic allocation in drivers. Increase if your application
+ * requires more concurrent handlers.
+ */
+// #define LIS2DH_MAX_HANDLERS 8
 
 #define LIS2DH_REG_WAI			0x0f
 #define LIS2DH_CHIP_ID			0x33
@@ -250,6 +257,12 @@ struct lis2dh_transfer_function {
 			  uint8_t mask, uint8_t value);
 };
 
+struct lis2dh_handler_node {
+	sys_snode_t node;
+	sensor_trigger_handler_t handler;
+	struct sensor_trigger trig;
+};
+
 struct lis2dh_data {
 	const struct device *bus;
 	const struct lis2dh_transfer_function *hw_tf;
@@ -271,15 +284,33 @@ struct lis2dh_data {
 	struct gpio_callback gpio_int1_cb;
 	struct gpio_callback gpio_int2_cb;
 
+	/* Backwards-compatible single handler pointers (kept for ABI
+	 * compatibility). New code should use the lists below which allow
+	 * multiple handlers to be registered.
+	 */
 	sensor_trigger_handler_t handler_drdy;
 	const struct sensor_trigger *trig_drdy;
 	sensor_trigger_handler_t handler_anymotion;
 	const struct sensor_trigger *trig_anymotion;
 	sensor_trigger_handler_t handler_tap;
 	const struct sensor_trigger *trig_tap;
+
+	/* Lists of handlers for each trigger type. Each node contains a
+	 * copy of the handler function pointer and the associated trigger
+	 * data; nodes are allocated from the fixed-size pool below.
+	 */
+	sys_slist_t drdy_handlers;
+	sys_slist_t anym_handlers;
+	sys_slist_t tap_handlers;
 	atomic_t trig_flags;
 	enum sensor_channel chan_drdy;
 	uint16_t tailPulses;
+
+	/* Handler nodes are allocated dynamically when handlers are
+	 * registered. This uses the Zephyr kernel allocator (`k_malloc`) so
+	 * ensure the allocator is enabled in your configuration if you use
+	 * multiple handlers.
+	 */
 
 #if defined(CONFIG_LIS2DH_TRIGGER_OWN_THREAD)
 	K_KERNEL_STACK_MEMBER(thread_stack, CONFIG_LIS2DH_THREAD_STACK_SIZE);
