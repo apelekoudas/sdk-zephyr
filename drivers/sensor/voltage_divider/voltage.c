@@ -106,24 +106,28 @@ static int pm_action(const struct device *dev, enum pm_device_action action)
 	struct voltage_data *data = dev->data;
 	int ret = 0;
 
-	if (config->gpio_power.port == NULL) {
-		/* No work to do */
-		return 0;
-	}
+	// if (config->gpio_power.port == NULL) {
+	// 	/* No work to do */
+	// 	return 0;
+	// }
 
 	switch (action) {
 	case PM_DEVICE_ACTION_TURN_ON:
-		ret = gpio_pin_configure_dt(&config->gpio_power, GPIO_OUTPUT_INACTIVE);
-		if (ret != 0) {
-			LOG_ERR("failed to configure GPIO for PM on");
+		if (config->gpio_power.port != NULL) {
+			ret = gpio_pin_configure_dt(&config->gpio_power, GPIO_OUTPUT_INACTIVE);
+			if (ret != 0) {
+				LOG_ERR("failed to configure GPIO for PM on");
+			}
 		}
 		break;
 	case PM_DEVICE_ACTION_RESUME:
-		ret = gpio_pin_set_dt(&config->gpio_power, 1);
-		if (ret != 0) {
-			LOG_ERR("failed to set GPIO for PM resume");
+		if (config->gpio_power.port != NULL) {
+			ret = gpio_pin_set_dt(&config->gpio_power, 1);
+			if (ret != 0) {
+				LOG_ERR("failed to set GPIO for PM resume");
+			}
+			data->earliest_sample_time = sys_timepoint_calc(K_USEC(config->sample_delay_us));
 		}
-		data->earliest_sample_time = sys_timepoint_calc(K_USEC(config->sample_delay_us));
 		/* Power up ADC */
 		ret = pm_device_runtime_get(config->voltage.port.dev);
 		if (ret != 0) {
@@ -133,9 +137,11 @@ static int pm_action(const struct device *dev, enum pm_device_action action)
 		break;
 #ifdef CONFIG_PM_DEVICE
 	case PM_DEVICE_ACTION_SUSPEND:
-		ret = gpio_pin_set_dt(&config->gpio_power, 0);
-		if (ret != 0) {
-			LOG_ERR("failed to set GPIO for PM suspend");
+		if (config->gpio_power.port != NULL) {
+			ret = gpio_pin_set_dt(&config->gpio_power, 0);
+			if (ret != 0) {
+				LOG_ERR("failed to set GPIO for PM suspend");
+			}
 		}
 		/* Power down ADC */
 		ret = pm_device_runtime_put(config->voltage.port.dev);
