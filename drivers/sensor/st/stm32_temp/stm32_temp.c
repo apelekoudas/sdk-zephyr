@@ -116,7 +116,9 @@ static float convert_adc_sample_to_temperature(const struct device *dev)
 {
 	struct stm32_temp_data *data = dev->data;
 	const struct stm32_temp_config *cfg = dev->config;
-	const uint16_t vdda_mv = adc_ref_internal(cfg->adc);
+	// const uint16_t vdda_mv = adc_ref_internal(cfg->adc);
+	extern uint16_t vRef_mV;	// maintained in VoltSensor.cpp
+	const uint16_t vdda_mv = vRef_mV;
 	float temperature;
 
 #if !defined(HAS_CALIBRATION)
