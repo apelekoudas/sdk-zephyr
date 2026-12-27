@@ -712,6 +712,21 @@ int lorawan_start(void)
 	mib_req.Type = MIB_SYSTEM_MAX_RX_ERROR;
 	mib_req.Param.SystemMaxRxError = CONFIG_LORAWAN_SYSTEM_MAX_RX_ERROR;
 	LoRaMacMibSetRequestConfirm(&mib_req);
+
+	/*
+	* Channel = { Frequency [Hz], RX1 Frequency [Hz], { ( ( DrMax << 4 ) | DrMin ) }, Band }
+	*/
+	#define EU868_LC4          { 867100000, 0, { ( ( DR_5 << 4 ) | DR_0 ) }, 1 }
+	#define EU868_LC5          { 867300000, 0, { ( ( DR_5 << 4 ) | DR_0 ) }, 1 }
+	#define EU868_LC6          { 867500000, 0, { ( ( DR_5 << 4 ) | DR_0 ) }, 1 }
+	#define EU868_LC7          { 867700000, 0, { ( ( DR_5 << 4 ) | DR_0 ) }, 1 }
+	#define EU868_LC8          { 867900000, 0, { ( ( DR_5 << 4 ) | DR_0 ) }, 1 }
+
+    LoRaMacChannelAdd( 3, ( ChannelParams_t )EU868_LC4 );
+    LoRaMacChannelAdd( 4, ( ChannelParams_t )EU868_LC5 );
+    LoRaMacChannelAdd( 5, ( ChannelParams_t )EU868_LC6 );
+    LoRaMacChannelAdd( 6, ( ChannelParams_t )EU868_LC7 );
+    LoRaMacChannelAdd( 7, ( ChannelParams_t )EU868_LC8 );
 	
 	return 0;
 }
