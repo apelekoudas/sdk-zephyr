@@ -46,7 +46,7 @@ config NRF_RTC_TIMER_TRIGGER_OVERFLOW
 
 config NRF_RTC_COUNTER_BIT_WIDTH
 	int
-	default 15 if SOC_NRF52832
+#	default 15 if SOC_NRF52832
 	default 24
 	range 15 24
 

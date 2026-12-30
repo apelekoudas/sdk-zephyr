@@ -161,6 +161,7 @@ static int stm32_vref_init(const struct device *dev)
 		.buffer = &data->sample_buffer,
 		.buffer_size = sizeof(data->sample_buffer),
 		.resolution = MEAS_RES,
+		.oversampling = 8,
 #ifdef CONFIG_STM32_VREF_INJECTED
 		.priority = 1,
 #endif /* CONFIG_STM32_VREF_INJECTED */
